@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BKK SMKN 12 Surabaya</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM via CDN (Versi 18.2.0 Stabil) -->
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel untuk memproses JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Custom Scrollbar agar rapi di Google Sites */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Animasi Chatbot */
+        @keyframes floatIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .chat-animate { animation: floatIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- SETUP REACT ---
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        // --- DEFINISI IKON INTERNAL ---
+        const IconBase = ({ size = 24, className = "", children, ...props }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className} 
+                {...props}
+            >
+                {children}
+            </svg>
+        );
+
+        // Komponen Helper Icon
+        const Icon = ({ component: Component, ...props }) => {
+            if (!Component) return null;
+            return <Component {...props} />;
+        };
+
+        const Briefcase = (props) => <IconBase {...props}><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></IconBase>;
+        const User = (props) => <IconBase {...props}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></IconBase>;
+        const Building2 = (props) => <IconBase {...props}><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></IconBase>;
+        const MapPin = (props) => <IconBase {...props}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></IconBase>;
+        const Search = (props) => <IconBase {...props}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></IconBase>;
+        const Menu = (props) => <IconBase {...props}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></IconBase>;
+        const X = (props) => <IconBase {...props}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></IconBase>;
+        const FileText = (props) => <IconBase {...props}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></IconBase>;
+        const CheckCircle = (props) => <IconBase {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></IconBase>;
+        const XCircle = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></IconBase>;
+        const BarChart3 = (props) => <IconBase {...props}><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></IconBase>;
+        const LogOut = (props) => <IconBase {...props}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></IconBase>;
+        const Plus = (props) => <IconBase {...props}><path d="M5 12h14"/><path d="M12 5v14"/></IconBase>;
+        const Upload = (props) => <IconBase {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></IconBase>;
+        const Download = (props) => <IconBase {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></IconBase>;
+        const Eye = (props) => <IconBase {...props}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></IconBase>;
+        const School = (props) => <IconBase {...props}><path d="m4 6 8-4 8 4"/><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2"/><path d="M14 22v-4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v4"/><path d="M18 5v17"/><path d="M6 5v17"/><circle cx="12" cy="9" r="2"/></IconBase>;
+        const Phone = (props) => <IconBase {...props}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></IconBase>;
+        const Mail = (props) => <IconBase {...props}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></IconBase>;
+        const ChevronRight = (props) => <IconBase {...props}><path d="m9 18 6-6-6-6"/></IconBase>;
+        const Calendar = (props) => <IconBase {...props}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></IconBase>;
+        const Users = (props) => <IconBase {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></IconBase>;
+        const Award = (props) => <IconBase {...props}><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></IconBase>;
+        const Sparkles = (props) => <IconBase {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 5H5"/><path d="M3 5h2"/></IconBase>;
+        const Copy = (props) => <IconBase {...props}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></IconBase>;
+        const FileUp = (props) => <IconBase {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/></IconBase>;
+        const MessageCircle = (props) => <IconBase {...props}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></IconBase>;
+        const Send = (props) => <IconBase {...props}><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></IconBase>;
+
+        // Icon Google (SVG)
+        const GoogleIcon = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24px" height="24px" {...props}>
+                <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+                <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+                <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+                <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+            </svg>
+        );
+
+        // --- CONSTANTS ---
+        const MAJORS = [
+            "Seni Pedalangan", "Seni Musik", "Seni Teater", "Seni Tari", "Seni Karawitan", 
+            "Desain Komunikasi Visual (DKV)", "Animasi", "Pengembangan Perangkat Lunak & Gim (PPLG)", 
+            "Desain Interior dan Teknik Furnitur", "Kriya Kreatif Batik dan Tekstil", "Kriya Kreatif Kayu", 
+            "Kriya Kreatif Logam dan Perhiasan", "Kriya Kreatif Kulit dan Imitasi", "Seni Lukis"
+        ];
+
+        // --- MOCK DATA ---
+        const INITIAL_JOBS = [
+            { id: 1, title: 'Game Developer Junior', company: 'Mojiken Studio', location: 'Surabaya', type: 'Full Time', category: 'Pengembangan Perangkat Lunak & Gim (PPLG)', salary: 'Rp 4.500.000', deadline: '2025-12-30', status: 'Active', description: 'Membutuhkan lulusan PPLG untuk pengembangan game 2D/3D.' },
+            { id: 2, title: 'Illustrator & Animator', company: 'Mechanimotion', location: 'Surabaya', type: 'Magang', category: 'Animasi', salary: 'Rp 2.500.000', deadline: '2025-11-15', status: 'Active', description: 'Membuat aset animasi dan ilustrasi untuk kebutuhan konten digital.' },
+            { id: 3, title: 'Pengrajin Furniture', company: 'Olympic Furniture', location: 'Gresik', type: 'Full Time', category: 'Kriya Kreatif Kayu', salary: 'Rp 4.800.000', deadline: '2025-10-20', status: 'Active', description: 'Ahli dalam ukir dan finishing kayu untuk furniture ekspor.' },
+            { id: 4, title: 'Desainer Grafis', company: 'Jawa Pos', location: 'Surabaya', type: 'Freelance', category: 'Desain Komunikasi Visual (DKV)', salary: 'Negosiasi', deadline: '2025-12-01', status: 'Pending', description: 'Membuat layout koran dan konten sosial media.' },
+        ];
+
+        const INITIAL_USERS = [
+            { id: 101, name: 'Budi Santoso', role: 'student', nisn: '12345', major: 'Pengembangan Perangkat Lunak & Gim (PPLG)', status: 'Belum Bekerja', email: 'budi@siswa.com', cv: { skills: 'Unity, Blender, C#', education: 'SMKN 12 Surabaya (2021-2024)', experience: 'Magang di Game Studio (3 Bulan)' } },
+            { id: 201, name: 'HRD Mojiken Studio', role: 'company', companyName: 'Mojiken Studio', email: 'hrd@mojiken.com', verified: true },
+            { id: 202, name: 'HRD Jawa Pos', role: 'company', companyName: 'Jawa Pos', email: 'hrd@jawapos.com', verified: false },
+            { id: 999, name: 'Admin BKK', role: 'admin', email: 'budhisant@gmail.com' }
+        ];
+
+        const INITIAL_APPLICATIONS = [
+            { id: 1, jobId: 1, userId: 101, status: 'Interview', date: '2025-10-01' }
+        ];
+
+        // --- COMPONENT CHATBOT MENARIK ---
+        const Chatbot = () => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [messages, setMessages] = useState([
+                { 
+                    id: 1, 
+                    text: "Selamat datang di Layanan Pelanggan BKK SMKN 12 Surabaya! 👋\n\nTerima kasih telah berkunjung. Saya Asisten Virtual Anda yang siap membantu memberikan informasi seputar lowongan kerja, pendaftaran alumni, dan kemitraan industri. Ada yang bisa saya bantu hari ini?", 
+                    sender: 'bot' 
+                }
+            ]);
+            const [input, setInput] = useState("");
+            const [isTyping, setIsTyping] = useState(false);
+            const messagesEndRef = useRef(null);
+
+            const quickReplies = ["Info Lowongan", "Cara Daftar", "Alamat Sekolah", "Kontak Admin"];
+
+            const scrollToBottom = () => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            };
+
+            useEffect(scrollToBottom, [messages, isTyping]);
+
+            const handleSend = (text = input) => {
+                if (!text.trim()) return;
+                
+                const userMsg = { id: Date.now(), text: text, sender: 'user' };
+                setMessages(prev => [...prev, userMsg]);
+                setInput("");
+                setIsTyping(true);
+                
+                // Logika Bot Sederhana
+                setTimeout(() => {
+                    let botText = "Maaf, saya tidak mengerti. Silakan tanyakan hal lain atau hubungi admin via WhatsApp.";
+                    const lowerInput = text.toLowerCase();
+                    
+                    if (lowerInput.includes('halo') || lowerInput.includes('hai') || lowerInput.includes('pagi') || lowerInput.includes('siang')) {
+                        botText = "Halo! Silakan tanya seputar lowongan, pendaftaran akun, atau alamat sekolah.";
+                    } else if (lowerInput.includes('lowongan') || lowerInput.includes('kerja') || lowerInput.includes('loker')) {
+                        botText = "Untuk melihat lowongan terbaru, silakan buka menu 'Lowongan' di halaman utama. Anda bisa memfilter berdasarkan jurusan Anda.";
+                    } else if (lowerInput.includes('daftar') || lowerInput.includes('registrasi') || lowerInput.includes('akun')) {
+                        botText = "Untuk mendaftar, klik tombol 'Login / Daftar' di pojok kanan atas. Siswa bisa menggunakan NISN atau Akun Google.";
+                    } else if (lowerInput.includes('alamat') || lowerInput.includes('lokasi') || lowerInput.includes('dimana')) {
+                        botText = "SMKN 12 Surabaya berlokasi di Jl. Siwalankerto Permai No.1b, Surabaya.";
+                    } else if (lowerInput.includes('kontak') || lowerInput.includes('wa') || lowerInput.includes('telepon')) {
+                        botText = "Anda bisa menghubungi admin BKK via WhatsApp di nomor: +62 813-3053-3131 (Chat Only).";
+                    } else if (lowerInput.includes('jurusan')) {
+                        botText = "Kami memiliki berbagai jurusan Seni & Industri Kreatif seperti DKV, Animasi, PPLG, Seni Musik, Tari, Pedalangan, dan Kriya.";
+                    } else if (lowerInput.includes('cv') || lowerInput.includes('lamaran')) {
+                        botText = "Anda bisa membuat CV otomatis dan Surat Lamaran di menu 'Panel Siswa' setelah login.";
+                    }
+
+                    setIsTyping(false);
+                    setMessages(prev => [...prev, { id: Date.now()+1, text: botText, sender: 'bot' }]);
+                }, 1500); // Delay lebih lama biar natural
+            };
+
+            return (
+                <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end font-sans">
+                    {/* Chat Window */}
+                    {isOpen && (
+                        <div className="bg-white rounded-2xl shadow-2xl w-80 sm:w-96 flex flex-col border border-gray-100 overflow-hidden mb-4 chat-animate ring-1 ring-black/5">
+                            {/* Header Gradient */}
+                            <div className="bg-gradient-to-r from-blue-800 to-blue-600 text-white p-4 flex justify-between items-center shadow-md">
+                                <div className="flex items-center gap-3">
+                                    <div className="relative">
+                                        <div className="bg-white/20 p-2 rounded-full backdrop-blur-sm">
+                                            <Icon component={MessageCircle} size={20} className="text-white" />
+                                        </div>
+                                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-400 border-2 border-blue-700 rounded-full"></span>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-base leading-tight">Asisten BKK</h4>
+                                        <span className="text-xs text-blue-100 opacity-90">Selalu siap membantu</span>
+                                    </div>
+                                </div>
+                                <button onClick={() => setIsOpen(false)} className="text-white/80 hover:text-white hover:bg-white/10 rounded-full p-1 transition">
+                                    <Icon component={X} size={20} />
+                                </button>
+                            </div>
+                            
+                            {/* Body */}
+                            <div className="flex-grow p-4 h-96 overflow-y-auto bg-slate-50 space-y-4">
+                                {messages.map(msg => (
+                                    <div key={msg.id} className={`flex w-full ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                        {msg.sender === 'bot' && (
+                                            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center mr-2 flex-shrink-0">
+                                                <Icon component={MessageCircle} size={14} className="text-blue-600"/>
+                                            </div>
+                                        )}
+                                        <div className={`max-w-[80%] p-3.5 text-sm shadow-sm ${
+                                            msg.sender === 'user' 
+                                                ? 'bg-blue-600 text-white rounded-2xl rounded-tr-sm' 
+                                                : 'bg-white text-gray-700 border border-gray-100 rounded-2xl rounded-tl-sm'
+                                        }`}>
+                                            <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
+                                            <span className={`text-[10px] mt-1 block opacity-70 ${msg.sender === 'user' ? 'text-blue-100 text-right' : 'text-gray-400'}`}>
+                                                {new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+                                
+                                {isTyping && (
+                                    <div className="flex justify-start w-full">
+                                        <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center mr-2 flex-shrink-0">
+                                            <Icon component={MessageCircle} size={14} className="text-blue-600"/>
+                                        </div>
+                                        <div className="bg-white border border-gray-100 p-3 rounded-2xl rounded-tl-sm shadow-sm flex space-x-1 items-center">
+                                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0s'}}></div>
+                                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.4s'}}></div>
+                                        </div>
+                                    </div>
+                                )}
+                                <div ref={messagesEndRef} />
+                            </div>
+
+                            {/* Quick Replies */}
+                            <div className="px-4 pb-2 bg-slate-50 flex gap-2 overflow-x-auto no-scrollbar">
+                                {quickReplies.map((qr, idx) => (
+                                    <button 
+                                        key={idx}
+                                        onClick={() => handleSend(qr)}
+                                        className="whitespace-nowrap text-xs bg-white border border-blue-200 text-blue-600 px-3 py-1.5 rounded-full hover:bg-blue-50 transition shadow-sm"
+                                    >
+                                        {qr}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Footer */}
+                            <div className="p-3 bg-white border-t border-gray-100">
+                                <div className="relative flex items-center">
+                                    <input 
+                                        type="text" 
+                                        className="w-full bg-gray-100 border-0 rounded-full pl-4 pr-12 py-3 text-sm focus:ring-2 focus:ring-blue-500 focus:bg-white transition placeholder-gray-400"
+                                        placeholder="Ketik pesan..."
+                                        value={input}
+                                        onChange={e => setInput(e.target.value)}
+                                        onKeyPress={e => e.key === 'Enter' && handleSend()}
+                                    />
+                                    <button 
+                                        onClick={() => handleSend()}
+                                        disabled={!input.trim()}
+                                        className={`absolute right-2 p-2 rounded-full transition ${input.trim() ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md' : 'bg-gray-200 text-gray-400'}`}
+                                    >
+                                        <Icon component={Send} size={16} />
+                                    </button>
+                                </div>
+                                <div className="text-center mt-2">
+                                    <p className="text-[10px] text-gray-400">Powered by BKK SMKN 12</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Toggle Button with Notification Badge */}
+                    <div className="relative group">
+                        {!isOpen && (
+                            <span className="absolute -top-1 -right-1 flex h-4 w-4">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 text-[10px] text-white items-center justify-center font-bold">1</span>
+                            </span>
+                        )}
+                        <button 
+                            onClick={() => setIsOpen(!isOpen)}
+                            className={`${isOpen ? 'bg-gray-800 rotate-90' : 'bg-gradient-to-r from-blue-600 to-blue-500 hover:scale-110'} text-white p-4 rounded-full shadow-xl transition-all duration-300 flex items-center justify-center ring-4 ring-white/50`}
+                        >
+                            {isOpen ? <Icon component={X} size={28} /> : <Icon component={MessageCircle} size={28} />}
+                        </button>
+                        
+                        {!isOpen && (
+                            <div className="absolute right-full mr-4 top-1/2 -translate-y-1/2 bg-white px-4 py-2 rounded-lg shadow-lg text-sm text-gray-700 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none hidden sm:block">
+                                Butuh bantuan? Chat kami!
+                                <div className="absolute top-1/2 -right-2 -translate-y-1/2 border-8 border-transparent border-l-white"></div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- MAIN APP COMPONENT ---
+        function App() {
+            const [view, setView] = useState('home');
+            const [user, setUser] = useState(null);
+            const [jobs, setJobs] = useState(INITIAL_JOBS);
+            const [users, setUsers] = useState(INITIAL_USERS);
+            const [applications, setApplications] = useState(INITIAL_APPLICATIONS);
+            
+            const [loginForm, setLoginForm] = useState({ identifier: '', password: '' });
+            const [notification, setNotification] = useState(null);
+
+            const [searchTerm, setSearchTerm] = useState('');
+            const [filterCategory, setFilterCategory] = useState('All');
+
+            const showNotification = (msg, type = 'success') => {
+                setNotification({ msg, type });
+                setTimeout(() => setNotification(null), 3000);
+            };
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                const foundUser = users.find(u => 
+                (u.email === loginForm.identifier || u.nisn === loginForm.identifier)
+                );
+
+                if (foundUser) {
+                    setUser(foundUser);
+                    showNotification(`Selamat datang, ${foundUser.name}`);
+                    if (foundUser.role === 'student') setView('dashboard_student');
+                    else if (foundUser.role === 'company') setView('dashboard_company');
+                    else if (foundUser.role === 'admin') setView('dashboard_admin');
+                } else {
+                    showNotification('User tidak ditemukan!', 'error');
+                }
+            };
+
+            const handleGoogleLogin = () => {
+                const email = window.prompt("Simulasi Google Login\n\nMasukkan alamat Gmail Anda:", "nama@gmail.com");
+                
+                if (email) {
+                    if (!email.toLowerCase().includes('@gmail.com')) {
+                        showNotification('Harap gunakan email @gmail.com!', 'error');
+                        return;
+                    }
+
+                    let existingUser = users.find(u => u.email === email);
+
+                    if (existingUser) {
+                        setUser(existingUser);
+                        showNotification(`Selamat datang kembali, ${existingUser.name}`);
+                        if (existingUser.role === 'student') setView('dashboard_student');
+                        else if (existingUser.role === 'company') setView('dashboard_company');
+                        else if (existingUser.role === 'admin') setView('dashboard_admin');
+                    } else {
+                        const newUser = {
+                            id: Date.now(),
+                            name: email.split('@')[0], 
+                            role: 'student', 
+                            email: email,
+                            nisn: Math.floor(Math.random() * 100000).toString(), 
+                            major: 'Belum Diisi',
+                            status: 'Belum Bekerja',
+                            cv: { skills: '', education: 'SMKN 12 Surabaya', experience: '' }
+                        };
+                        
+                        setUsers([...users, newUser]);
+                        setUser(newUser);
+                        showNotification(`Akun baru dibuat untuk ${newUser.email}! Silakan lengkapi profil.`);
+                        setView('dashboard_student');
+                    }
+                }
+            };
+
+            const handleLogout = () => {
+                setUser(null);
+                setView('home');
+                setLoginForm({ identifier: '', password: '' });
+            };
+
+            // --- COMPONENTS ---
+            const Navbar = () => (
+                <nav className="bg-blue-900 text-white shadow-lg sticky top-0 z-50">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex justify-between h-16 items-center">
+                            <div className="flex items-center cursor-pointer" onClick={() => setView('home')}>
+                                <Icon component={School} className="h-8 w-8 text-yellow-400 mr-2" />
+                                <div>
+                                    <h1 className="font-bold text-xl leading-none">BKK SMKN 12 Surabaya</h1>
+                                    <span className="text-xs text-blue-200">Bursa Kerja Khusus</span>
+                                </div>
+                            </div>
+                            <div className="hidden md:flex space-x-4">
+                                <button onClick={() => setView('home')} className="hover:text-yellow-400">Beranda</button>
+                                <button onClick={() => { setView('home'); setTimeout(()=> document.getElementById('jobs-section')?.scrollIntoView(), 100)}} className="hover:text-yellow-400">Lowongan</button>
+                                {!user ? (
+                                <button onClick={() => setView('login')} className="bg-yellow-500 hover:bg-yellow-600 text-blue-900 font-bold py-1 px-4 rounded transition">
+                                    Login / Daftar
+                                </button>
+                                ) : (
+                                <div className="flex items-center space-x-3">
+                                    <span className="text-sm">Hi, {user.name}</span>
+                                    <button onClick={() => {
+                                        if(user.role === 'student') setView('dashboard_student');
+                                        if(user.role === 'company') setView('dashboard_company');
+                                        if(user.role === 'admin') setView('dashboard_admin');
+                                    }} className="text-gray-300 hover:text-white"><Icon component={User} size={20}/></button>
+                                    <button onClick={handleLogout} className="text-red-300 hover:text-red-500"><Icon component={LogOut} size={20}/></button>
+                                </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+            );
+
+            const HeroSection = () => (
+                <div className="relative bg-blue-800 text-white overflow-hidden">
+                    <div className="absolute inset-0 opacity-20 bg-[url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-1.2.1&auto=format&fit=crop&w=1351&q=80')] bg-cover bg-center"></div>
+                    <div className="max-w-7xl mx-auto px-4 py-24 relative z-10 text-center">
+                        <h2 className="text-4xl md:text-5xl font-bold mb-4">Jembatan Masa Depan Karir Anda</h2>
+                        <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
+                        Menghubungkan talenta terbaik SMKN 12 Surabaya dengan dunia industri.
+                        </p>
+                        <div className="flex justify-center space-x-4">
+                        <button onClick={() => document.getElementById('jobs-section').scrollIntoView({behavior:'smooth'})} className="bg-yellow-500 text-blue-900 font-bold py-3 px-8 rounded-full shadow-lg hover:bg-yellow-400 transition transform hover:-translate-y-1">
+                            Cari Lowongan
+                        </button>
+                        {!user && (
+                            <button onClick={() => setView('login')} className="bg-transparent border-2 border-white text-white font-bold py-3 px-8 rounded-full hover:bg-white hover:text-blue-900 transition">
+                            Pasang Lowongan
+                            </button>
+                        )}
+                        </div>
+                        
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12 text-center">
+                            <div className="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
+                                <h3 className="text-3xl font-bold text-yellow-400">{users.filter(u=>u.role==='student' && u.status === 'Bekerja').length + 120}</h3>
+                                <p className="text-sm">Alumni Bekerja</p>
+                            </div>
+                            <div className="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
+                                <h3 className="text-3xl font-bold text-yellow-400">{users.filter(u=>u.role==='company').length}</h3>
+                                <p className="text-sm">Mitra Industri</p>
+                            </div>
+                            <div className="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
+                                <h3 className="text-3xl font-bold text-yellow-400">{jobs.filter(j=>j.status==='Active').length}</h3>
+                                <p className="text-sm">Lowongan Aktif</p>
+                            </div>
+                            <div className="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
+                                <h3 className="text-3xl font-bold text-yellow-400">95%</h3>
+                                <p className="text-sm">Tingkat Kepuasan</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const JobCard = ({ job, isPublic = true, isAdmin = false, isCompany = false }) => (
+                <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition border border-gray-100 flex flex-col h-full">
+                    <div className="p-6 flex-grow">
+                        <div className="flex justify-between items-start mb-2">
+                        <span className={`text-xs font-semibold px-2 py-1 rounded bg-blue-100 text-blue-800`}>
+                            {job.category}
+                        </span>
+                        {!isPublic && (
+                            <span className={`text-xs px-2 py-1 rounded border ${job.status === 'Active' ? 'border-green-500 text-green-600' : 'border-red-500 text-red-600'}`}>
+                            {job.status}
+                            </span>
+                        )}
+                        </div>
+                        <h3 className="text-lg font-bold text-gray-800 mb-1">{job.title}</h3>
+                        <div className="flex items-center text-gray-600 text-sm mb-4">
+                        <Icon component={Building2} size={14} className="mr-1" />
+                        <span className="mr-3">{job.company}</span>
+                        <Icon component={MapPin} size={14} className="mr-1" />
+                        <span>{job.location}</span>
+                        </div>
+                        <p className="text-gray-500 text-sm mb-4 line-clamp-3">{job.description}</p>
+                        <div className="text-sm text-gray-600">
+                        <p><strong>Gaji:</strong> {job.salary}</p>
+                        <p className="text-red-500 text-xs mt-1">Deadline: {job.deadline}</p>
+                        </div>
+                    </div>
+                    <div className="bg-gray-50 p-4 border-t border-gray-100">
+                        {isAdmin ? (
+                        <div className="flex space-x-2">
+                            {job.status === 'Pending' && (
+                            <button 
+                                onClick={() => {
+                                const updatedJobs = jobs.map(j => j.id === job.id ? {...j, status: 'Active'} : j);
+                                setJobs(updatedJobs);
+                                showNotification('Lowongan disetujui');
+                                }}
+                                className="w-full bg-green-500 text-white py-2 rounded text-sm hover:bg-green-600"
+                            >
+                                Approve
+                            </button>
+                            )}
+                            <button 
+                            onClick={() => {
+                                setJobs(jobs.filter(j => j.id !== job.id));
+                                showNotification('Lowongan dihapus');
+                            }}
+                            className="w-full bg-red-500 text-white py-2 rounded text-sm hover:bg-red-600"
+                            >
+                            Hapus
+                            </button>
+                        </div>
+                        ) : isCompany ? (
+                        <button className="w-full bg-blue-600 text-white py-2 rounded text-sm hover:bg-blue-700">
+                            Lihat Pelamar ({applications.filter(a => a.jobId === job.id).length})
+                        </button>
+                        ) : (
+                        <button 
+                            onClick={() => {
+                            if(!user) {
+                                showNotification('Silahkan Login terlebih dahulu', 'error');
+                                setView('login');
+                            } else if (user.role !== 'student') {
+                                showNotification('Hanya akun Siswa/Alumni yang bisa melamar', 'error');
+                            } else {
+                                const exists = applications.find(a => a.jobId === job.id && a.userId === user.id);
+                                if(exists) {
+                                showNotification('Anda sudah melamar pekerjaan ini', 'error');
+                                } else {
+                                const newApp = { id: Date.now(), jobId: job.id, userId: user.id, status: 'Terkirim', date: new Date().toISOString().split('T')[0] };
+                                setApplications([...applications, newApp]);
+                                showNotification('Lamaran berhasil dikirim!', 'success');
+                                }
+                            }
+                            }}
+                            className="w-full bg-blue-600 text-white py-2 rounded font-semibold hover:bg-blue-700 flex items-center justify-center"
+                        >
+                            Lamar Sekarang <Icon component={ChevronRight} size={16} className="ml-1" />
+                        </button>
+                        )}
+                    </div>
+                </div>
+            );
+
+            const StudentDashboard = () => {
+                const [tab, setTab] = useState('profile');
+                const myApps = applications.filter(a => a.userId === user.id);
+                const [editData, setEditData] = useState(user);
+                
+                const [genData, setGenData] = useState({
+                    companyName: '',
+                    position: '',
+                    skills: user?.cv?.skills || '',
+                    major: user?.major || 'Pengembangan Perangkat Lunak & Gim (PPLG)'
+                });
+                const [generatedLetter, setGeneratedLetter] = useState('');
+
+                const handleUpdateProfile = () => {
+                    setUsers(users.map(u => u.id === user.id ? editData : u));
+                    setUser(editData);
+                    showNotification('Data diri berhasil disimpan');
+                };
+
+                const handleDownloadCV = () => {
+                    const skillTags = (user.cv?.skills || '').split(',').map(skill => `<span class="skill-tag">${skill.trim()}</span>`).join('');
+                    const cvContent = `
+                        <!DOCTYPE html>
+                        <html lang="id">
+                        <head>
+                            <meta charset="UTF-8">
+                            <title>CV - ${user.name}</title>
+                            <style>
+                                @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+                                body { font-family: 'Roboto', sans-serif; line-height: 1.6; color: #333; background: #fff; margin: 0; padding: 0; }
+                                .container { max-width: 850px; margin: 0 auto; background: #fff; }
+                                .header { background-color: #1e3a8a; color: white; padding: 40px; }
+                                .name-section h1 { margin: 0; font-size: 32px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+                                .name-section .role { margin-top: 5px; font-size: 18px; font-weight: 300; opacity: 0.9; }
+                                .contact-bar { background-color: #f3f4f6; padding: 15px 40px; display: flex; flex-wrap: wrap; gap: 20px; font-size: 14px; color: #4b5563; border-bottom: 1px solid #e5e7eb; }
+                                .main { display: flex; padding: 40px; gap: 40px; }
+                                .left-column { width: 35%; flex-shrink: 0; }
+                                .right-column { flex-grow: 1; }
+                                .section { margin-bottom: 30px; }
+                                .section-title { font-size: 16px; font-weight: 700; text-transform: uppercase; color: #1e3a8a; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 15px; letter-spacing: 1px; }
+                                .skill-tag { background-color: #e0e7ff; color: #3730a3; padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; display: inline-block; margin: 2px; }
+                                @media print { .no-print { display: none; } }
+                            </style>
+                        </head>
+                        <body>
+                            <div class="container">
+                                <div class="header"><div class="name-section"><h1>${user.name}</h1><div class="role">${user.major}</div></div></div>
+                                <div class="contact-bar"><div>📧 ${user.email}</div><div>🆔 NISN: ${user.nisn}</div></div>
+                                <div class="main">
+                                    <div class="left-column">
+                                        <div class="section"><div class="section-title">Keahlian</div><div>${skillTags}</div></div>
+                                    </div>
+                                    <div class="right-column">
+                                        <div class="section"><div class="section-title">Tentang Saya</div><p>Siswa jurusan ${user.major} yang siap kerja.</p></div>
+                                        <div class="section"><div class="section-title">Pengalaman</div><p>${user.cv?.experience || '-'}</p></div>
+                                    </div>
+                                </div>
+                                <script>window.onload = function() { window.print(); }<\/script>
+                            </div>
+                        </body>
+                        </html>
+                    `;
+                    const printWindow = window.open('', '_blank');
+                    if (printWindow) { printWindow.document.write(cvContent); printWindow.document.close(); }
+                };
+
+                const handleDownloadLetter = () => {
+                    const letterContent = `
+                        <!DOCTYPE html>
+                        <html lang="id">
+                        <head>
+                            <meta charset="UTF-8">
+                            <style>body { font-family: 'Times New Roman', serif; padding: 2cm; line-height: 1.6; } .content { white-space: pre-wrap; text-align: justify; }</style>
+                        </head>
+                        <body>
+                            <div class="content">${generatedLetter}</div>
+                            <script>window.onload = function() { window.print(); }<\/script>
+                        </body>
+                        </html>
+                    `;
+                    const printWindow = window.open('', '_blank');
+                    if (printWindow) { printWindow.document.write(letterContent); printWindow.document.close(); }
+                };
+
+                const generateLetter = () => {
+                    if(!genData.companyName || !genData.position) {
+                        showNotification('Harap isi Nama Perusahaan dan Posisi!', 'error');
+                        return;
+                    }
+                    const date = new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+                    const letter = `Perihal: Lamaran Pekerjaan - ${genData.position}\nSurabaya, ${date}\n\nYth. HRD ${genData.companyName}\nDi Tempat\n\nDengan hormat,\n\nSaya ${user.name}, siswa jurusan ${genData.major} mengajukan lamaran untuk posisi ${genData.position}.\n\nSaya memiliki keahlian ${genData.skills} yang relevan.\n\nHormat saya,\n${user.name}`;
+                    setGeneratedLetter(letter);
+                    showNotification('Surat lamaran berhasil dibuat!');
+                };
+
+                const copyToClipboard = () => {
+                    navigator.clipboard.writeText(generatedLetter);
+                    showNotification('Disalin ke clipboard!');
+                };
+
+                return (
+                <div className="max-w-7xl mx-auto px-4 py-8">
+                    <h2 className="text-2xl font-bold mb-6">Panel Siswa & Alumni</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div className="bg-white p-4 rounded-lg shadow h-fit">
+                        <div className="text-center mb-4">
+                        <div className="w-20 h-20 bg-blue-100 rounded-full mx-auto flex items-center justify-center text-blue-600 text-2xl font-bold mb-2">
+                            {user.name.charAt(0)}
+                        </div>
+                        <h3 className="font-bold">{user.name}</h3>
+                        <p className="text-sm text-gray-500">{user.major} | NISN: {user.nisn}</p>
+                        </div>
+                        <nav className="space-y-2">
+                            <button onClick={()=>setTab('profile')} className={`w-full text-left px-4 py-2 rounded ${tab==='profile' ? 'bg-blue-50 text-blue-600 font-semibold' : 'hover:bg-gray-50'}`}>Biodata & CV</button>
+                            <button onClick={()=>setTab('applications')} className={`w-full text-left px-4 py-2 rounded ${tab==='applications' ? 'bg-blue-50 text-blue-600 font-semibold' : 'hover:bg-gray-50'}`}>Status Lamaran</button>
+                            <button onClick={()=>setTab('generator')} className={`w-full text-left px-4 py-2 rounded ${tab==='generator' ? 'bg-purple-50 text-purple-600 font-semibold' : 'hover:bg-gray-50'} flex items-center justify-between`}>
+                                Generator Surat <Icon component={Sparkles} size={16} className="text-purple-500"/>
+                            </button>
+                            <button onClick={()=>setTab('tracer')} className={`w-full text-left px-4 py-2 rounded ${tab==='tracer' ? 'bg-blue-50 text-blue-600 font-semibold' : 'hover:bg-gray-50'}`}>Tracer Study</button>
+                        </nav>
+                    </div>
+
+                    <div className="md:col-span-3 bg-white p-6 rounded-lg shadow">
+                        {tab === 'profile' && (
+                        <div>
+                            <h3 className="text-xl font-bold mb-4 flex items-center"><Icon component={FileText} className="mr-2"/> CV Builder</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-1">Nama Lengkap</label>
+                                <input type="text" value={editData.name} onChange={(e)=>setEditData({...editData, name: e.target.value})} className="w-full border rounded p-2" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-1">Jurusan</label>
+                                <select value={editData.major} onChange={(e)=>setEditData({...editData, major: e.target.value})} className="w-full border rounded p-2">
+                                {MAJORS.map((m, idx) => (
+                                    <option key={idx} value={m}>{m}</option>
+                                ))}
+                                </select>
+                            </div>
+                            <div className="md:col-span-2">
+                                <label className="block text-sm font-medium mb-1">Skill / Keahlian (Pisahkan dengan koma)</label>
+                                <textarea value={editData.cv?.skills} onChange={(e)=>setEditData({...editData, cv: {...editData.cv, skills: e.target.value}})} className="w-full border rounded p-2" rows="2" placeholder="Contoh: Menguasai Mikrotik, Bisa Pembukuan MYOB..."></textarea>
+                            </div>
+                            <div className="md:col-span-2">
+                                <label className="block text-sm font-medium mb-1">Pengalaman Magang/Kerja</label>
+                                <textarea value={editData.cv?.experience} onChange={(e)=>setEditData({...editData, cv: {...editData.cv, experience: e.target.value}})} className="w-full border rounded p-2" rows="3"></textarea>
+                            </div>
+                            </div>
+                            <div className="flex justify-between">
+                            <button onClick={handleUpdateProfile} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Simpan Perubahan</button>
+                            <button onClick={handleDownloadCV} className="border border-red-500 text-red-500 px-4 py-2 rounded hover:bg-red-50 flex items-center transition">
+                                <Icon component={Download} size={16} className="mr-2"/> Unduh CV (PDF)
+                            </button>
+                            </div>
+                        </div>
+                        )}
+
+                        {tab === 'applications' && (
+                        <div>
+                            <h3 className="text-xl font-bold mb-4">Riwayat Lamaran</h3>
+                            {myApps.length === 0 ? (
+                            <p className="text-gray-500">Belum ada lamaran dikirim.</p>
+                            ) : (
+                            <div className="space-y-3">
+                                {myApps.map(app => {
+                                const job = jobs.find(j => j.id === app.jobId);
+                                return (
+                                    <div key={app.id} className="border p-4 rounded flex justify-between items-center">
+                                    <div>
+                                        <h4 className="font-bold">{job?.title}</h4>
+                                        <p className="text-sm text-gray-600">{job?.company}</p>
+                                        <p className="text-xs text-gray-400">Dikirim: {app.date}</p>
+                                    </div>
+                                    <span className={`px-3 py-1 rounded-full text-sm font-bold ${
+                                        app.status === 'Terkirim' ? 'bg-gray-100 text-gray-600' :
+                                        app.status === 'Dilihat' ? 'bg-blue-100 text-blue-600' :
+                                        app.status === 'Interview' ? 'bg-yellow-100 text-yellow-600' :
+                                        'bg-green-100 text-green-600'
+                                    }`}>
+                                        {app.status}
+                                    </span>
+                                    </div>
+                                );
+                                })}
+                            </div>
+                            )}
+                        </div>
+                        )}
+                        
+                        {tab === 'generator' && (
+                            <div>
+                                <div className="mb-6">
+                                    <h3 className="text-xl font-bold mb-2 flex items-center text-purple-700">
+                                        <Icon component={Sparkles} className="mr-2" /> Generator Surat Lamaran
+                                    </h3>
+                                    <p className="text-sm text-gray-600">Buat surat lamaran kerja profesional secara otomatis sesuai jurusanmu.</p>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 bg-purple-50 p-4 rounded-lg border border-purple-100">
+                                    <div>
+                                        <label className="block text-sm font-bold text-gray-700 mb-1">Nama Perusahaan Tujuan</label>
+                                        <input type="text" className="w-full border p-2 rounded focus:ring-2 focus:ring-purple-300 outline-none" placeholder="Contoh: PT. Mojiken Studio" value={genData.companyName} onChange={(e) => setGenData({...genData, companyName: e.target.value})} />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-bold text-gray-700 mb-1">Posisi yang Dilamar</label>
+                                        <input type="text" className="w-full border p-2 rounded focus:ring-2 focus:ring-purple-300 outline-none" placeholder="Contoh: Game Artist" value={genData.position} onChange={(e) => setGenData({...genData, position: e.target.value})} />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-bold text-gray-700 mb-1">Skill Utama</label>
+                                        <input type="text" className="w-full border p-2 rounded focus:ring-2 focus:ring-purple-300 outline-none" value={genData.skills} onChange={(e) => setGenData({...genData, skills: e.target.value})} />
+                                    </div>
+                                    <div className="md:col-span-2">
+                                        <button onClick={generateLetter} className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded transition flex items-center justify-center">
+                                            <Icon component={Sparkles} size={18} className="mr-2"/> Buat Surat Sekarang
+                                        </button>
+                                    </div>
+                                </div>
+                                {generatedLetter && (
+                                    <div className="relative">
+                                        <div className="flex justify-between items-center mb-2">
+                                            <span className="font-bold text-gray-700">Hasil Surat Lamaran:</span>
+                                            <div className="flex space-x-2">
+                                                <button onClick={handleDownloadLetter} className="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1 rounded flex items-center font-bold">
+                                                    <Icon component={Download} size={14} className="mr-1"/> Unduh (PDF)
+                                                </button>
+                                                <button onClick={copyToClipboard} className="text-xs bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded flex items-center text-gray-700 font-bold">
+                                                    <Icon component={Copy} size={14} className="mr-1"/> Salin Teks
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <textarea className="w-full h-64 p-4 border rounded font-mono text-sm bg-gray-50 leading-relaxed text-gray-800" value={generatedLetter} readOnly></textarea>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {tab === 'tracer' && (
+                        <div>
+                            <h3 className="text-xl font-bold mb-4">Tracer Study</h3>
+                            <div className="bg-yellow-50 p-4 rounded border border-yellow-200 mb-4 text-sm text-yellow-800">
+                            Wajib diisi oleh alumni untuk pendataan sekolah.
+                            </div>
+                            <div className="mb-4">
+                            <label className="block font-medium mb-2">Status Saat Ini</label>
+                            <select value={editData.status} onChange={(e)=>setEditData({...editData, status: e.target.value})} className="w-full border p-2 rounded">
+                                <option value="Belum Bekerja">Belum Bekerja</option>
+                                <option value="Bekerja">Bekerja</option>
+                                <option value="Wirausaha">Wirausaha</option>
+                                <option value="Kuliah">Kuliah</option>
+                            </select>
+                            </div>
+                            {editData.status === 'Bekerja' && (
+                            <div className="mb-4">
+                                <label className="block font-medium mb-2">Nama Tempat Kerja</label>
+                                <input type="text" className="w-full border p-2 rounded" placeholder="PT..." />
+                            </div>
+                            )}
+                            <button onClick={handleUpdateProfile} className="bg-green-600 text-white px-6 py-2 rounded">Update Status Alumni</button>
+                        </div>
+                        )}
+                    </div>
+                    </div>
+                </div>
+                );
+            };
+
+            const CompanyDashboard = () => {
+                const [tab, setTab] = useState('post-job');
+                const myJobs = jobs.filter(j => j.company === user.companyName);
+                const [newJob, setNewJob] = useState({
+                title: '', location: '', category: 'Pengembangan Perangkat Lunak & Gim (PPLG)', salary: '', description: '', deadline: ''
+                });
+
+                const handlePostJob = () => {
+                if(!user.verified) return showNotification("Akun Anda belum diverifikasi admin!", "error");
+                
+                const jobData = {
+                    ...newJob,
+                    id: Date.now(),
+                    company: user.companyName,
+                    type: 'Full Time',
+                    status: 'Pending'
+                };
+                setJobs([jobData, ...jobs]);
+                showNotification("Lowongan berhasil diposting! Menunggu verifikasi admin.");
+                setNewJob({ title: '', location: '', category: 'Pengembangan Perangkat Lunak & Gim (PPLG)', salary: '', description: '', deadline: '' });
+                setTab('manage-jobs');
+                };
+
+                return (
+                <div className="max-w-7xl mx-auto px-4 py-8">
+                    <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-2xl font-bold">Panel Perusahaan ({user.companyName})</h2>
+                    {!user.verified && <span className="bg-red-100 text-red-600 px-3 py-1 rounded text-sm">Menunggu Verifikasi Admin</span>}
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div className="bg-white p-4 rounded-lg shadow h-fit">
+                        <nav className="space-y-2">
+                        <button onClick={()=>setTab('post-job')} className={`w-full text-left px-4 py-2 rounded ${tab==='post-job' ? 'bg-blue-50 text-blue-600 font-semibold' : 'hover:bg-gray-50'}`}>Pasang Lowongan</button>
+                        <button onClick={()=>setTab('manage-jobs')} className={`w-full text-left px-4 py-2 rounded ${tab==='manage-jobs' ? 'bg-blue-50 text-blue-600 font-semibold' : 'hover:bg-gray-50'}`}>Kelola Lowongan</button>
+                        <button onClick={()=>setTab('applicants')} className={`w-full text-left px-4 py-2 rounded ${tab==='applicants' ? 'bg-blue-50 text-blue-600 font-semibold' : 'hover:bg-gray-50'}`}>Daftar Pelamar</button>
+                        </nav>
+                    </div>
+
+                    <div className="md:col-span-3 bg-white p-6 rounded-lg shadow">
+                        {tab === 'post-job' && (
+                        <div>
+                            <h3 className="text-lg font-bold mb-4">Buat Lowongan Baru</h3>
+                            <div className="grid gap-4">
+                            <input placeholder="Judul Pekerjaan" className="border p-2 rounded" value={newJob.title} onChange={e=>setNewJob({...newJob, title: e.target.value})} />
+                            <div className="grid grid-cols-2 gap-4">
+                                <select className="border p-2 rounded" value={newJob.category} onChange={e=>setNewJob({...newJob, category: e.target.value})}>
+                                {MAJORS.map((m, idx) => (
+                                    <option key={idx} value={m}>{m}</option>
+                                ))}
+                                </select>
+                                <input type="date" className="border p-2 rounded" value={newJob.deadline} onChange={e=>setNewJob({...newJob, deadline: e.target.value})} />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <input placeholder="Lokasi" className="border p-2 rounded" value={newJob.location} onChange={e=>setNewJob({...newJob, location: e.target.value})} />
+                                <input placeholder="Estimasi Gaji" className="border p-2 rounded" value={newJob.salary} onChange={e=>setNewJob({...newJob, salary: e.target.value})} />
+                            </div>
+                            <textarea placeholder="Deskripsi & Kualifikasi" rows="4" className="border p-2 rounded" value={newJob.description} onChange={e=>setNewJob({...newJob, description: e.target.value})} />
+                            <button onClick={handlePostJob} disabled={!user.verified} className={`p-2 rounded text-white ${user.verified ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-400 cursor-not-allowed'}`}>
+                                Posting Lowongan
+                            </button>
+                            </div>
+                        </div>
+                        )}
+
+                        {tab === 'manage-jobs' && (
+                        <div className="grid gap-4">
+                            {myJobs.map(job => (
+                            <JobCard key={job.id} job={job} isPublic={false} isCompany={true} />
+                            ))}
+                        </div>
+                        )}
+
+                        {tab === 'applicants' && (
+                        <div className="overflow-x-auto">
+                            <h3 className="text-lg font-bold mb-4">Pelamar Masuk</h3>
+                            <table className="min-w-full text-sm text-left">
+                            <thead className="bg-gray-100">
+                                <tr>
+                                <th className="p-3">Pelamar</th>
+                                <th className="p-3">Posisi</th>
+                                <th className="p-3">Status</th>
+                                <th className="p-3">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {applications.filter(a => myJobs.find(j=>j.id===a.jobId)).map(app => {
+                                const applicant = users.find(u => u.id === app.userId);
+                                const job = jobs.find(j => j.id === app.jobId);
+                                return (
+                                    <tr key={app.id} className="border-b">
+                                    <td className="p-3">
+                                        <div className="font-bold">{applicant.name}</div>
+                                        <div className="text-xs text-gray-500">{applicant.major}</div>
+                                    </td>
+                                    <td className="p-3">{job.title}</td>
+                                    <td className="p-3">
+                                        <span className="px-2 py-1 rounded-full bg-blue-100 text-blue-700 text-xs">{app.status}</span>
+                                    </td>
+                                    <td className="p-3 flex space-x-2">
+                                        <button onClick={()=>{
+                                        const newApps = applications.map(a => a.id === app.id ? {...a, status: 'Interview'} : a);
+                                        setApplications(newApps);
+                                        window.open(`https://wa.me/?text=Halo ${applicant.name}, kami dari ${user.companyName} mengundang interview untuk posisi ${job.title}.`, '_blank');
+                                        }} className="bg-green-500 text-white px-2 py-1 rounded text-xs flex items-center"><Icon component={Phone} size={12} className="mr-1"/> Panggil</button>
+                                        <button className="bg-gray-500 text-white px-2 py-1 rounded text-xs">Lihat CV</button>
+                                    </td>
+                                    </tr>
+                                )
+                                })}
+                            </tbody>
+                            </table>
+                        </div>
+                        )}
+                    </div>
+                    </div>
+                </div>
+                );
+            };
+
+            const AdminDashboard = () => {
+                const pendingCompanies = users.filter(u => u.role === 'company' && !u.verified);
+                const pendingJobs = jobs.filter(j => j.status === 'Pending');
+                
+                // Import State
+                const [importText, setImportText] = useState('');
+
+                const handleImportStudents = () => {
+                    if (!importText.trim()) {
+                        showNotification('Data kosong!', 'error');
+                        return;
+                    }
+
+                    const lines = importText.trim().split('\n');
+                    const newStudents = [];
+                    let errorCount = 0;
+
+                    lines.forEach(line => {
+                        const parts = line.split(',');
+                        if (parts.length >= 3) {
+                            const [name, email, nisn, major] = parts.map(p => p.trim());
+                            if (name && email && nisn) {
+                                newStudents.push({
+                                    id: Date.now() + Math.random(),
+                                    name,
+                                    email,
+                                    nisn,
+                                    major: major || 'Umum',
+                                    role: 'student',
+                                    status: 'Belum Bekerja',
+                                    cv: { skills: '', education: 'SMKN 12 Surabaya', experience: '' }
+                                });
+                            } else {
+                                errorCount++;
+                            }
+                        } else {
+                            errorCount++;
+                        }
+                    });
+
+                    if (newStudents.length > 0) {
+                        setUsers([...users, ...newStudents]);
+                        setImportText('');
+                        showNotification(`Berhasil mengimport ${newStudents.length} siswa. ${errorCount > 0 ? `${errorCount} baris gagal.` : ''}`);
+                    } else {
+                        showNotification('Gagal parsing data. Pastikan format benar.', 'error');
+                    }
+                };
+
+                return (
+                <div className="max-w-7xl mx-auto px-4 py-8">
+                    <h2 className="text-2xl font-bold mb-6">Administrator Dashboard</h2>
+                    
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                    <div className="bg-white p-4 rounded shadow border-l-4 border-blue-500">
+                        <h3 className="text-2xl font-bold">{users.filter(u=>u.role==='student').length}</h3>
+                        <p className="text-gray-500 text-sm">Total Siswa/Alumni</p>
+                    </div>
+                    <div className="bg-white p-4 rounded shadow border-l-4 border-green-500">
+                        <h3 className="text-2xl font-bold">{users.filter(u=>u.role==='company').length}</h3>
+                        <p className="text-gray-500 text-sm">Mitra Perusahaan</p>
+                    </div>
+                    <div className="bg-white p-4 rounded shadow border-l-4 border-yellow-500">
+                        <h3 className="text-2xl font-bold">{applications.length}</h3>
+                        <p className="text-gray-500 text-sm">Total Lamaran</p>
+                    </div>
+                    <div className="bg-white p-4 rounded shadow border-l-4 border-purple-500">
+                        <h3 className="text-2xl font-bold">{users.filter(u=>u.status==='Bekerja').length}</h3>
+                        <p className="text-gray-500 text-sm">Alumni Terserap</p>
+                    </div>
+                    </div>
+
+                    {/* Section Import Data */}
+                    <div className="bg-white p-6 rounded shadow mb-8 border border-blue-100">
+                        <h3 className="font-bold text-lg mb-4 flex items-center text-blue-800">
+                            <Icon component={FileUp} className="mr-2"/> Import Data Siswa Massal
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <div className="mb-4 bg-blue-50 p-4 rounded text-sm text-blue-800 border border-blue-200">
+                                    <p className="font-bold mb-2">Panduan Import:</p>
+                                    <p>Masukkan data siswa dengan format CSV (Comma Separated Values).</p>
+                                    <p className="font-mono mt-2 bg-white p-2 rounded border">Nama Lengkap, Email, NISN, Jurusan</p>
+                                    <p className="mt-2 text-xs opacity-80">
+                                        Contoh:<br/>
+                                        Ahmad Dani, ahmad@gmail.com, 12345, Seni Musik<br/>
+                                        Siti Aminah, siti@gmail.com, 67890, Akuntansi
+                                    </p>
+                                </div>
+                            </div>
+                            <div>
+                                <textarea 
+                                    className="w-full border p-3 rounded mb-4 h-32 font-mono text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                                    placeholder="Paste data siswa di sini..."
+                                    value={importText}
+                                    onChange={(e) => setImportText(e.target.value)}
+                                ></textarea>
+                                <button 
+                                    onClick={handleImportStudents}
+                                    className="w-full bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700 font-bold flex items-center justify-center transition"
+                                >
+                                    <Icon component={Upload} size={18} className="mr-2"/> Proses Import Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="bg-white p-6 rounded shadow">
+                        <h3 className="font-bold text-lg mb-4 flex items-center"><Icon component={Building2} className="mr-2"/> Verifikasi Perusahaan ({pendingCompanies.length})</h3>
+                        {pendingCompanies.length === 0 ? <p className="text-gray-400">Tidak ada pending.</p> : (
+                        <ul className="space-y-4">
+                            {pendingCompanies.map(c => (
+                            <li key={c.id} className="border p-3 rounded flex justify-between items-center">
+                                <div>
+                                <p className="font-bold">{c.companyName}</p>
+                                <p className="text-xs text-gray-500">{c.email}</p>
+                                </div>
+                                <button 
+                                onClick={()=>{
+                                    setUsers(users.map(u => u.id === c.id ? {...u, verified: true} : u));
+                                    showNotification(`${c.companyName} diverifikasi.`);
+                                }}
+                                className="bg-blue-600 text-white px-3 py-1 rounded text-sm"
+                                >
+                                Verifikasi
+                                </button>
+                            </li>
+                            ))}
+                        </ul>
+                        )}
+                    </div>
+
+                    <div className="bg-white p-6 rounded shadow">
+                        <h3 className="font-bold text-lg mb-4 flex items-center"><Icon component={Briefcase} className="mr-2"/> Approval Lowongan ({pendingJobs.length})</h3>
+                        {pendingJobs.length === 0 ? <p className="text-gray-400">Tidak ada lowongan pending.</p> : (
+                        <div className="space-y-4 max-h-64 overflow-y-auto">
+                            {pendingJobs.map(j => (
+                            <JobCard key={j.id} job={j} isPublic={false} isAdmin={true} />
+                            ))}
+                        </div>
+                        )}
+                    </div>
+                    </div>
+                </div>
+                );
+            };
+
+            const PublicHome = () => {
+                const filteredJobs = useMemo(() => {
+                    return jobs.filter(job => {
+                    const matchSearch = job.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                        job.company.toLowerCase().includes(searchTerm.toLowerCase());
+                    const matchCat = filterCategory === 'All' || job.category === filterCategory;
+                    const isActive = job.status === 'Active';
+                    return matchSearch && matchCat && isActive;
+                    });
+                }, [jobs, searchTerm, filterCategory]);
+
+                return (
+                    <>
+                    <HeroSection />
+                    
+                    <div id="jobs-section" className="max-w-7xl mx-auto px-4 -mt-8 relative z-20">
+                        <div className="bg-white p-6 rounded-lg shadow-lg flex flex-col md:flex-row gap-4 items-center">
+                        <div className="relative flex-grow w-full">
+                            <Icon component={Search} className="absolute left-3 top-3 text-gray-400" size={20} />
+                            <input 
+                            type="text" 
+                            placeholder="Cari posisi atau nama perusahaan..." 
+                            className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+                        <select 
+                            className="w-full md:w-auto px-4 py-2 border rounded-lg outline-none bg-white max-w-xs"
+                            value={filterCategory}
+                            onChange={(e) => setFilterCategory(e.target.value)}
+                        >
+                            <option value="All">Semua Jurusan</option>
+                            {MAJORS.map((m, idx) => (
+                            <option key={idx} value={m}>{m}</option>
+                            ))}
+                        </select>
+                        <button className="w-full md:w-auto bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700">
+                            Filter
+                        </button>
+                        </div>
+                    </div>
+
+                    <div className="max-w-7xl mx-auto px-4 py-12">
+                        <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-3xl font-bold text-gray-800">Lowongan Terbaru</h2>
+                        <span className="text-gray-500">{filteredJobs.length} Lowongan ditemukan</span>
+                        </div>
+                        
+                        {user && user.role === 'student' && (
+                        <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center">
+                            <Icon component={Award} className="text-blue-500 mr-2" />
+                            <span className="text-blue-800">Rekomendasi untuk jurusan <strong>{user.major}</strong>: Kami memprioritaskan lowongan yang sesuai kompetensi Anda.</span>
+                        </div>
+                        )}
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {filteredJobs.length > 0 ? (
+                            filteredJobs.map(job => (
+                            <JobCard key={job.id} job={job} />
+                            ))
+                        ) : (
+                            <div className="col-span-full text-center py-12 text-gray-400">
+                            <Icon component={Briefcase} size={48} className="mx-auto mb-2 opacity-50"/>
+                            <p>Tidak ada lowongan yang sesuai kriteria pencarian.</p>
+                            </div>
+                        )}
+                        </div>
+                    </div>
+
+                    <div className="bg-gray-50 py-12">
+                        <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-12">
+                        <div>
+                            <h2 className="text-2xl font-bold mb-4">Berita & Informasi</h2>
+                            <div className="space-y-4">
+                            <div className="bg-white p-4 rounded shadow-sm hover:shadow-md transition cursor-pointer">
+                                <span className="text-xs text-blue-500 font-bold">EVENT</span>
+                                <h4 className="font-bold text-lg">Job Fair Akbar SMKN 12 2025</h4>
+                                <p className="text-gray-600 text-sm">Hadirilah bursa kerja terbesar tahun ini dengan 50+ perusahaan mitra.</p>
+                            </div>
+                            <div className="bg-white p-4 rounded shadow-sm hover:shadow-md transition cursor-pointer">
+                                <span className="text-xs text-green-500 font-bold">TIPS KARIR</span>
+                                <h4 className="font-bold text-lg">Cara Membuat CV ATS Friendly</h4>
+                                <p className="text-gray-600 text-sm">Pelajari trik agar CV kamu lolos screening mesin pencari kerja.</p>
+                            </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h2 className="text-2xl font-bold mb-4">Profil BKK</h2>
+                            <p className="text-gray-600 mb-4">
+                            BKK SMKN 12 Surabaya berkomitmen menyalurkan lulusan yang kompeten, berkarakter, dan siap kerja. Kami bekerja sama dengan ratusan industri di Jawa Timur dan sekitarnya.
+                            </p>
+                            <div className="bg-white p-4 rounded shadow-sm">
+                            <h4 className="font-bold mb-2">Kontak Kami</h4>
+                            <ul className="text-sm space-y-2 text-gray-600">
+                                <li className="flex items-center"><Icon component={MapPin} size={16} className="mr-2"/> Jl. Siwalankerto Permai No.1b, Surabaya</li>
+                                <li className="flex items-center"><Icon component={Mail} size={16} className="mr-2"/> bkk@smkn12sby.sch.id</li>
+                                <li className="flex items-center"><Icon component={Phone} size={16} className="mr-2"/> +62 813-3053-3131 (WA Only)</li>
+                            </ul>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+                    </>
+                );
+            };
+
+            const LoginView = () => (
+                <div className="min-h-screen bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+                <div className="max-w-md w-full space-y-8 bg-white p-10 rounded-xl shadow-lg">
+                    <div className="text-center">
+                    <Icon component={School} className="mx-auto h-12 w-12 text-blue-900" />
+                    <h2 className="mt-6 text-3xl font-extrabold text-gray-900">Masuk ke BKK</h2>
+                    <p className="mt-2 text-sm text-gray-600">Gunakan NISN (Siswa) atau Email (Perusahaan)</p>
+                    </div>
+                    
+                    {/* Google Login Simulation */}
+                    <div className="mt-8">
+                        <button 
+                            onClick={handleGoogleLogin}
+                            className="w-full flex justify-center items-center px-4 py-3 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none transition transform hover:-translate-y-0.5"
+                        >
+                            <GoogleIcon className="mr-3" />
+                            Masuk dengan Google (Siswa)
+                        </button>
+                    </div>
+
+                    <div className="relative my-6">
+                        <div className="absolute inset-0 flex items-center">
+                            <div className="w-full border-t border-gray-300"></div>
+                        </div>
+                        <div className="relative flex justify-center text-sm">
+                            <span className="px-2 bg-white text-gray-500">Atau login manual</span>
+                        </div>
+                    </div>
+
+                    <form className="space-y-6" onSubmit={handleLogin}>
+                    <div className="rounded-md shadow-sm -space-y-px">
+                        <div>
+                        <input 
+                            type="text" 
+                            required 
+                            className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                            placeholder="NISN / Email"
+                            value={loginForm.identifier}
+                            onChange={(e) => setLoginForm({...loginForm, identifier: e.target.value})}
+                        />
+                        </div>
+                        <div>
+                        <input 
+                            type="password" 
+                            required 
+                            className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                            placeholder="Password"
+                            value={loginForm.password}
+                            onChange={(e) => setLoginForm({...loginForm, password: e.target.value})}
+                        />
+                        </div>
+                    </div>
+                    <div>
+                        <button type="submit" className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-900 hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        Masuk
+                        </button>
+                    </div>
+                    </form>
+                    <div className="text-xs text-gray-500 text-center bg-gray-50 p-2 rounded">
+                    <p><strong>Demo Credentials:</strong></p>
+                    <p>Siswa: budi@siswa.com / 12345</p>
+                    <p>Perusahaan: hrd@mojiken.com</p>
+                    <p>Admin: budhisant@gmail.com / @reksuroboyo</p>
+                    <p>(Password bebas untuk user lain)</p>
+                    </div>
+                </div>
+                </div>
+            );
+
+            // --- MAIN RENDER ---
+            return (
+                <div className="min-h-screen bg-gray-50 font-sans text-gray-800 relative">
+                {notification && (
+                    <div className={`fixed top-20 right-5 z-50 px-6 py-3 rounded shadow-lg text-white ${notification.type === 'error' ? 'bg-red-500' : 'bg-green-500'} transition-all transform translate-y-0`}>
+                    {notification.msg}
+                    </div>
+                )}
+
+                {view !== 'login' && <Navbar />}
+                
+                {view === 'home' && <PublicHome />}
+                {view === 'login' && <LoginView />}
+                {view === 'dashboard_student' && user?.role === 'student' && <StudentDashboard />}
+                {view === 'dashboard_company' && user?.role === 'company' && <CompanyDashboard />}
+                {view === 'dashboard_admin' && user?.role === 'admin' && <AdminDashboard />}
+
+                {/* Floating Chatbot */}
+                <Chatbot />
+
+                <footer className="bg-blue-900 text-white py-6 mt-auto">
+                    <div className="max-w-7xl mx-auto px-4 text-center">
+                    <p>&copy; 2025 BKK SMKN 12 Surabaya. All rights reserved.</p>
+                    <p className="text-xs text-blue-300 mt-2">Developed by @budhisant</p>
+                    </div>
+                </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
